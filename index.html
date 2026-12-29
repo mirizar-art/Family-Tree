@@ -12,6 +12,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15191a);--ink:light-dark(#182022,#eef1ee);--soft:light-dark(#4d585a,#b3bdba);--line:light-dark(#c9d0cf,#3b4546);
 --pat:light-dark(#f6cf62,#4a3a0c);--mat:light-dark(#8fd0c6,#123f3b);--card:light-dark(#fff,#20282a);--stem:light-dark(#182022,#eef1ee);--bad:light-dark(#a00d16,#ff8f8a);--badbg:light-dark(#b3141c,#8e1a20);
+--andalucia:light-dark(#a6d6ba,#0d3d25);--asturias:light-dark(#a3c8ff,#0c2f66);--espana:light-dark(#fcd257,#4f3b04);
 --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -35,8 +36,9 @@ textarea{min-height:110px;resize:vertical;line-height:1.4}
 .gen{display:flex;gap:4px;align-items:center}.gen .b{padding:0;width:44px}.gen .b:last-child{width:auto;padding:0 12px}.gen [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .stage{position:relative;flex:1;min-height:0;border-top:1.5px solid var(--ink)}
 #view{height:100%;overflow:auto;background:var(--card);cursor:grab;overscroll-behavior:contain;touch-action:pan-x pan-y}#view.drag{cursor:grabbing;user-select:none}
-#size{position:relative;background:linear-gradient(90deg,var(--pat) 50%,var(--mat) 50%)}
+#size{position:relative}
 #tree{position:absolute;left:0;top:0;transform-origin:0 0}#tree svg{position:absolute;inset:0;overflow:visible}
+.flag{position:absolute;width:84px;text-align:center;font-size:14px;line-height:1.2;font-weight:600;margin:0}.flag svg{position:static!important;display:block;width:84px;height:56px;border:1px solid var(--ink);margin-bottom:4px}
 .side{position:absolute;bottom:26px;font:600 24px/1.1 var(--serif);width:230px}.side small{display:block;font:400 15px/1.3 "Avenir Next",system-ui,sans-serif;margin-top:4px}
 .c{position:absolute;width:158px;height:126px;padding:8px 10px 6px;text-align:left;background:var(--card);border:1.5px solid var(--stem);border-radius:5px;cursor:pointer;font-size:13.5px;line-height:1.22;display:flex;flex-direction:column;gap:3px;overflow:hidden}
 .c b{font-size:14.5px;line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:none}
@@ -86,6 +88,10 @@ const ST=['probado','documentado','decision','probable','tentativo','contradicho
 const T={probado:'✓ Probado',documentado:'Documentado',decision:'Decisión mía',probable:'Probable',tentativo:'Tentativo',contradicho:'Contradicho'};
 const SAY={probado:'los documentos coinciden, no quedan contradicciones y tú lo aprobaste',documentado:'un documento leído nombra al padre o a la madre',decision:'lo determinas tú; los documentos no lo dicen o dicen otra cosa',probable:'hay apoyo, pero falta el documento',tentativo:'solo consta en otros árboles o se deduce',contradicho:'un registro o las fechas no encajan'};
 const DASH={probable:'12 6',tentativo:'2 7',decision:'22 5 4 5'},WID={probado:9,documentado:5,contradicho:5,decision:5};
+// Banderas: España, RD 441/1981; Asturias, Ley 4/1990; Andalucía, tres franjas iguales. La cruz de Asturias está simplificada.
+const BAN={andalucia:['Andalucía','<path fill="#063" d="M0 0h90v60H0z"/><path fill="#fff" d="M0 20h90v20H0z"/>'],
+ asturias:['Asturias','<path fill="#06f" d="M0 0h90v60H0z"/><path fill="#f7d417" d="M31 25 29 13a3.4 3.4 0 1 1 3-6 3.4 3.4 0 0 1 6 0 3.4 3.4 0 1 1 3 6L39 25l10-2a3.4 3.4 0 1 1 6 3 3.4 3.4 0 0 1 0 6 3.4 3.4 0 1 1-6 3l-10-2 2 14a3.4 3.4 0 1 1-3 6 3.4 3.4 0 0 1-6 0 3.4 3.4 0 1 1-3-6l2-14-10 2a3.4 3.4 0 1 1-6-3 3.4 3.4 0 0 1 0-6 3.4 3.4 0 1 1 6-3z"/><g fill="none" stroke="#f7d417" stroke-width="1.8"><path d="m17 48 4-10 4 10M18.5 45h5M46 40c-3 2-3 8 0 8 2 0 3-2 3-5 0 3 1 5 3 5 3 0 3-6 0-8"/></g>'],
+ espana:['España','<path fill="#ad1519" d="M0 0h90v60H0z"/><path fill="#fabd00" d="M0 15h90v30H0z"/>']};
 const low=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const year=d=>{const m=String(d||'').match(/\d{4}/g);return m?+m[m.length-1]:null};
 const link=s=>E(s).replace(/https?:\/\/(?:(?!&#(?:60|62|34|39);)[^\s])+/g,u=>{const t=u.match(/[).,;]*$/)[0],h=t&&!/&#\d+;$/.test(u)?u.slice(0,-t.length):u;return `<a href="${h}" target="_blank" rel="noopener noreferrer">${h}</a>${u.slice(h.length)}`});
@@ -98,7 +104,7 @@ function limpiar(x){
   if(!x||x.formato!='mi-arbol'||!Array.isArray(x.personas))throw Error('Este archivo no es una copia de tu árbol.');
   const ps=[],ids=new Set();
   for(const p of x.personas){const id=str(p?.id,80);if(!id||ids.has(id))continue;ids.add(id);
-    ps.push({id,nombre:str(p.nombre,300),apellidos:str(p.apellidos,300),sexo:p.sexo=='F'||p.sexo=='M'?p.sexo:'',nac:str(p.nac,200),nl:str(p.nl,300),def:str(p.def,200),dl:str(p.dl,300),aviso:str(p.aviso,200),notas:str(p.notas),padres:p.padres,parejas:p.parejas})}
+    ps.push({id,nombre:str(p.nombre,300),apellidos:str(p.apellidos,300),sexo:p.sexo=='F'||p.sexo=='M'?p.sexo:'',nac:str(p.nac,200),nl:str(p.nl,300),def:str(p.def,200),dl:str(p.dl,300),aviso:str(p.aviso,200),notas:str(p.notas),bandera:Object.hasOwn(BAN,str(p.bandera))?p.bandera:'',padres:p.padres,parejas:p.parejas})}
   if(!ps.length)throw Error('El archivo no contiene ninguna persona.');
   for(const p of ps){const v=new Set([p.id]),w=new Set([p.id]);
     p.padres=(Array.isArray(p.padres)?p.padres:[]).filter(l=>l&&ids.has(l.id)&&!v.has(l.id)&&v.add(l.id)).map(l=>({id:l.id,rol:l.rol=='madre'?'madre':'padre',estado:ST.includes(l.estado)?l.estado:'tentativo',prueba:str(l.prueba),falta:str(l.falta),lado:!!l.lado}));
@@ -160,7 +166,7 @@ function gedcom(t){
 /* ---------- Dibujo del árbol ---------- */
 const W=158,H=126,GX=16,GY=94;let vista=null,N=new Map(),RT=null,open=new Set(),z=1,pos,S,sel=null,selK=null,G=0;
 function armar(){N=new Map();let cupo=6000;
-  const f=(p,k,g,x)=>{const n={k,p,g,kids:[],...x};N.set(k,n);if(cupo--<0||x.pila?.has(p.id))return n;
+  const f=(p,k,g,x)=>{const n={k,p,g,kids:[],fl:p.bandera||(g>1?x.child.fl:''),...x};N.set(k,n);if(cupo--<0||x.pila?.has(p.id))return n;
     const pila=new Set(x.pila).add(p.id),cond=x.cond||(x.l?.estado=='contradicho'?k:'');
     const L=p.padres.filter(l=>!pila.has(l.id)),o=l=>(l.lado?2:0)+(l.rol=='madre'?1:0);L.sort((a,b)=>o(a)-o(b));
     const dentro=new Set(L.map(l=>l.id));
@@ -172,13 +178,20 @@ function armar(){N=new Map();let cupo=6000;
 const kin=n=>n.kids.reduce((a,q)=>a+(q.union?0:1+kin(q)),0);
 function lay(){pos={};const f=n=>{const g=n.g,k=open.has(n.k)?n.kids:[];if(!k.length)return{x:{[n.k]:0},l:{[g]:0},r:{[g]:W}};
   const s=k.map(f),o=s[0];for(const q of s.slice(1)){let sh=0;for(const h in q.l)if(h in o.r)sh=Math.max(sh,o.r[h]-q.l[h]+GX);if(!g)sh+=30;
+    if(g==1&&k.some(y=>y.fl!=k[0].fl))sh=Math.max(...Object.values(o.r))-Math.min(...Object.values(q.l))+30; // cada rama, en su franja
     for(const j in q.x)o.x[j]=q.x[j]+sh;for(const h in q.l){if(!(h in o.l))o.l[h]=q.l[h]+sh;o.r[h]=q.r[h]+sh}}
   const dk=k.filter(q=>!q.union),c=dk.reduce((a,q)=>a+o.x[q.k],0)/dk.length;o.x[n.k]=c;o.l[g]=c;o.r[g]=c+W;return o};
  const o=f(RT);let mid=o.x['0']+W/2,a=-1e9,b=1e9,l=1e9,r=-1e9,top=0;
  for(const i in o.x){const s=N.get(i).side;if(s=='pat')a=Math.max(a,o.x[i]+W);else if(s=='mat')b=Math.min(b,o.x[i])}
  if(a>-1e9||b<1e9){if(a>b){for(const i in o.x)if(N.get(i).side=='mat')o.x[i]+=a-b+30;b=a+30}mid=b==1e9?a+15:a==-1e9?b-15:(a+b)/2;o.x['0']=mid-W/2}
  for(const i in o.x){l=Math.min(l,o.x[i]);r=Math.max(r,o.x[i]+W);top=Math.max(top,N.get(i).g)}
- const half=Math.max(mid-l,r-mid,250)+12;for(const i in o.x)pos[i]=o.x[i]-mid+half;return{w:2*half,h:(top+1)*(H+GY)+12,mid:half}}
+ const half=Math.max(mid-l,r-mid,250)+12;for(const i in o.x)pos[i]=o.x[i]-mid+half;const w=2*half;return{w,h:(top+1)*(H+GY)+12,mid:half,franjas:franjas(half)}}
+// Franjas de color de izquierda a derecha: [dónde empieza, color]. Por defecto, línea paterna y materna.
+function franjas(mid){const F=[],ext=q=>{let l=1e9,r=-1e9;for(const i in pos)if(i==q.k||i.startsWith(q.k+'>')){l=Math.min(l,pos[i]);r=Math.max(r,pos[i]+W)}return[l,r]};
+ for(const[s,x0]of[['pat',-1e6],['mat',mid]]){const base='--'+s,P1=RT.kids.find(k=>k.side==s&&!k.lat);if(!P1){F.push([x0,base]);continue}
+  const col=q=>q.fl?'--'+q.fl:base,ks=P1.kids.filter(k=>!k.lat);if(!ks.some(k=>k.fl)){F.push([x0,col(P1)]);continue}
+  ks.forEach((q,i)=>F.push([i?open.has(P1.k)&&P1.k in pos?(ext(ks[i-1])[1]+ext(q)[0])/2:(P1.k in pos?pos[P1.k]+W/2:x0):x0,col(q)]))}
+ return F}
 function draw(){S=lay();const Y=g=>S.h-24-H-g*(H+GY);let v='',h='';
  for(const i in pos){const n=N.get(i),d=n.p,x=pos[i],y=Y(n.g),e=n.l?.estado;
   if(n.union){const u=pos[n.union],[a,b]=u>x?[x+W,u]:[u+W,x];v+=`<path d="M${a} ${y+H/2-4}H${b}M${a} ${y+H/2+4}H${b}" stroke="var(--stem)" stroke-width="3"/>`;h+=`<span class="st" style="left:${x+W/2-54}px;top:${y+H+6}px">Al lado</span>`}
@@ -189,9 +202,11 @@ function draw(){S=lay();const Y=g=>S.h-24-H-g*(H+GY);let v='',h='';
   if(n.kids.length){if(n.g){const o=open.has(i),w=o?36:128;h+=`<button class="m ${o?'open':''}" data-m="${E(i)}" aria-expanded="${o}" aria-label="${o?'Plegar':'Desplegar'} la ascendencia de ${E(nom(d))}" style="width:${w}px;left:${x+W/2-w/2}px;top:${y-39}px">${o?'−':'Ver '+kin(n)+' más arriba'}</button>`}}
   else if(!n.lat)h+=`<button class="m add" data-a="${E(i)}" style="width:128px;left:${x+W/2-64}px;top:${y-39}px" aria-label="Añadir padre o madre de ${E(nom(d))}">Añadir padres</button>`}
  const side=s=>{const q=RT.kids.find(k=>k.side==s&&!k.lat);return q?`<p class="side" style="${s=='pat'?`right:${S.w-S.mid+W/2+14}px;text-align:right`:`left:${S.mid+W/2+14}px`}">${E(q.p.apellidos)}<small>Línea ${s=='pat'?'paterna':'materna'}</small></p>`:''};
+ const g1=RT.kids.filter(k=>!k.lat&&k.k in pos),cabe=g1.length<2||Math.abs(pos[g1[0].k]-pos[g1[1].k])-W>=196;
+ for(const q of g1)if(open.has(q.k)&&cabe)q.kids.filter(k=>!k.lat&&k.fl).forEach(k=>h+=`<p class="flag" style="left:${pos[k.k]<pos[q.k]?pos[q.k]-94:pos[q.k]+W+10}px;top:${Y(1)+24}px"><svg viewBox="0 0 90 60" aria-hidden="true">${BAN[k.fl][1]}</svg>${BAN[k.fl][0]}</p>`);
  $('tree').innerHTML=`<svg width="${S.w}" height="${S.h}">${v}</svg>${side('pat')}${side('mat')}${h}`;$('tree').style.width=S.w+'px';$('tree').style.height=S.h+'px';zoom(z)}
 let ox=0,oy=0;const V=$('view');
-function zoom(n){z=Math.min(1.6,Math.max(.1,n));const w=Math.max(V.clientWidth,S.w*z),h=Math.max(V.clientHeight,S.h*z);ox=(w-S.w*z)/2;oy=h-S.h*z;$('tree').style.transform=`translate(${ox}px,${oy}px) scale(${z})`;$('size').style.cssText=`width:${w}px;height:${h}px`}
+function zoom(n){z=Math.min(1.6,Math.max(.1,n));const w=Math.max(V.clientWidth,S.w*z),h=Math.max(V.clientHeight,S.h*z);ox=(w-S.w*z)/2;oy=h-S.h*z;$('tree').style.transform=`translate(${ox}px,${oy}px) scale(${z})`;$('size').style.cssText=`width:${w}px;height:${h}px;background:linear-gradient(90deg,${S.franjas.map(([x,c],i,F)=>{const p=x=>Math.round(ox+x*z)+'px';return`var(${c}) ${i?p(x):'0'} ${F[i+1]?p(F[i+1][0]):'100%'}`}).join(',')})`}
 function at(k,b){if(!(k in pos))return;const wide=!$('info').hidden&&innerWidth>700?$('info').offsetWidth:0;V.scrollTo({left:ox+(pos[k]+W/2)*z-(V.clientWidth-wide)/2,top:b?1e6:oy+(S.h-24-H/2-N.get(k).g*(H+GY))*z-V.clientHeight*(innerWidth>700?.5:.14)})}
 function keep(f){const cx=(V.scrollLeft+V.clientWidth/2-ox)/z,cy=(V.scrollTop+V.clientHeight/2-oy)/z;f();V.scrollLeft=ox+cx*z-V.clientWidth/2;V.scrollTop=oy+cy*z-V.clientHeight/2}
 const carta=k=>[...document.querySelectorAll('.c')].find(c=>c.dataset.i==k);
@@ -229,7 +244,7 @@ function ver(id,k){const p=P.get(id);sel=id;selK=k;editando=false;const n=N.get(
  document.querySelectorAll('.c').forEach(c=>c.classList.toggle('on',c.dataset.i==k))}
 const inp=(n,t,v='',s='')=>`<label>${t}${s?`<small>${s}</small>`:''}<input name="${n}" value="${E(v)}" autocomplete="off"></label>`,area=(n,t,v='',s='')=>`<label>${t}${s?`<small>${s}</small>`:''}<textarea name="${n}">${E(v)}</textarea></label>`;
 const campos=(p={},corto)=>inp('nombre','Nombre',p.nombre)+inp('apellidos','Apellidos',p.apellidos)+`<label>Sexo<select name="sexo">${[['','Sin indicar'],['F','Mujer'],['M','Hombre']].map(([v,t])=>`<option value="${v}"${v==(p.sexo||'')?' selected':''}>${t}</option>`).join('')}</select></label>`+
- inp('nac','Fecha de nacimiento',p.nac,'Como la sepas: 4 may 1912, h. 1870, antes de 1814')+inp('nl','Lugar de nacimiento',p.nl)+(corto?'':inp('def','Fecha de muerte',p.def)+inp('dl','Lugar de muerte',p.dl)+inp('aviso','Aviso en la tarjeta',p.aviso,'Una línea corta, si algo pide cuidado')+area('notas','Notas y enlaces',p.notas));
+ inp('nac','Fecha de nacimiento',p.nac,'Como la sepas: 4 may 1912, h. 1870, antes de 1814')+inp('nl','Lugar de nacimiento',p.nl)+(corto?'':inp('def','Fecha de muerte',p.def)+inp('dl','Lugar de muerte',p.dl)+inp('aviso','Aviso en la tarjeta',p.aviso,'Una línea corta, si algo pide cuidado')+`<label>Bandera de esta rama<small>Da color a esta persona y a sus antepasados. En el fondo se ven las de tus padres y abuelos.</small><select name="bandera"><option value="">Sin bandera propia</option>${Object.entries(BAN).map(([k,b])=>`<option value="${k}"${k==p.bandera?' selected':''}>${b[0]}</option>`).join('')}</select></label>`+area('notas','Notas y enlaces',p.notas));
 const camposV=(l={})=>`<label>Qué tan seguro es<select name="estado">${ST.map(s=>`<option value="${s}"${s==(l.estado||'tentativo')?' selected':''}>${T[s].replace('✓ ','')}: ${SAY[s]}</option>`).join('')}</select></label>`+area('prueba','Qué se sabe',l.prueba,'Documento, fecha, folio y enlace')+area('falta','Qué falta',l.falta)+`<label class="chk"><input type="checkbox" name="lado"${l.lado?' checked':''}>Mostrar al lado, fuera de mi línea directa</label>`;
 const pie=(q='')=>`<div class="row"><button class="b p">Guardar</button><button type="button" class="b" data-x="volver">Cancelar</button>${q}</div>`;
 const datos=f=>{const o={};for(const e of f.elements)if(e.name)o[e.name]=e.type=='checkbox'?e.checked:e.value.trim();return o};
@@ -250,7 +265,7 @@ const X={cerrar,volver(){editando=false;sel?ver(sel,selK):cerrar()},ir:d=>ir(d.i
    if(!ya&&!o.nombre&&!o.apellidos){aviso('Escribe al menos un nombre o un apellido');return false}
    if(ya){if(r!='pareja'&&(r=='hijo'?desciende(p.id,ya):desciende(ya,p.id))){aviso('No es posible: esa persona ya está en la línea contraria (sería antepasado de sí misma)');return false}
     if((r=='pareja'?p.parejas:r=='hijo'?P.get(ya).padres:p.padres).some(l=>l.id==(r=='hijo'?p.id:ya))||ya==p.id){aviso('Ese vínculo ya existe');return false}}
-   cambio(()=>{let q=ya&&P.get(ya);if(!q){q={id:nuevoId(),nombre:o.nombre,apellidos:o.apellidos,sexo:o.sexo,nac:o.nac,nl:o.nl,def:'',dl:'',aviso:'',notas:'',padres:[],parejas:[]};D.personas.push(q);P.set(q.id,q)}
+   cambio(()=>{let q=ya&&P.get(ya);if(!q){q={id:nuevoId(),nombre:o.nombre,apellidos:o.apellidos,sexo:o.sexo,nac:o.nac,nl:o.nl,def:'',dl:'',aviso:'',notas:'',bandera:'',padres:[],parejas:[]};D.personas.push(q);P.set(q.id,q)}
     if(r=='pareja'){p.parejas.push({id:q.id,nota:o.nota,ver:false});if(!q.parejas.some(l=>l.id==p.id))q.parejas.push({id:p.id,nota:o.nota,ver:false})}
     else{const[c,a]=r=='hijo'?[q,p]:[p,q];c.padres.push({id:a.id,rol:o.rol||r,estado:o.estado,prueba:o.prueba,falta:o.falta,lado:o.lado})}
     for(const n of N.values())if(n.p==p)open.add(n.k)},'Persona añadida')});
@@ -284,6 +299,7 @@ $('pend').onclick=intento(()=>{sel=selK=null;const v=[...N.values()].filter(n=>n
  panel(cab('Por comprobar')+`<p style="margin-top:8px">Lo contradicho va primero, luego lo que tiene un aviso y después lo tentativo, de lo más cercano a lo más lejano.</p><div style="margin-top:14px">${v.sort((a,b)=>o(a)-o(b)).filter(n=>!vis.has(n.p.id)&&vis.add(n.p.id)).map(n=>fila(n.p,E(`Generación ${n.g}${n.l?', '+T[n.l.estado].toLowerCase():', al lado'}${n.p.aviso?'. '+n.p.aviso:''}`))).join('')||'<p>No hay nada pendiente.</p>'}</div>`)});
 $('help').onclick=intento(()=>{sel=selK=null;panel(cab('Ayuda')+`<h3 class="box">Qué significan las líneas</h3>${ST.map(s=>`<div class="key"><svg width="46" height="12"><line x1="2" x2="44" y1="6" y2="6" stroke="${s=='contradicho'?'var(--bad)':'var(--ink)'}" stroke-width="${WID[s]||3}" stroke-dasharray="${DASH[s]||''}"/></svg><span><b>${T[s]}:</b> ${SAY[s]}.</span></div>`).join('')}
  <h3 class="box">Para hacer crecer el árbol</h3><p>Toca «Añadir padres» encima de una persona, o toca su tarjeta para corregirla y añadir pareja o hijos.</p>
+ <h3 class="box">Banderas</h3><p>En «Editar ficha» puedes elegir la bandera de una rama. Es una elección tuya y no prueba el origen.</p>
  <h3 class="box">Tus copias</h3><p>El árbol vive solo en este dispositivo. Si borras los datos de Safari, se borra. Toca «Guardar copia» al terminar cada día y elige «Guardar en Archivos», en iCloud Drive. Para recuperarlo, o llevarlo a otro dispositivo, toca «Abrir archivo» y elige la copia más reciente.</p>
  <h3 class="box">Privacidad</h3><p>La página no envía tu árbol a ningún sitio. «Buscar en FamilySearch» abre esa web con el nombre, los apellidos y el año aproximado de la persona. Una copia contiene todo el árbol: cuida con quién la compartes.</p>`)});
 
