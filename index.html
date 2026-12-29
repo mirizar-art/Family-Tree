@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Mi árbol</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- The page may not contact any server: connect-src is none and there are no external files. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi árbol">
+<link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15191a);--ink:light-dark(#182022,#eef1ee);--soft:light-dark(#4d585a,#b3bdba);--line:light-dark(#c9d0cf,#3b4546);
+--pat:light-dark(#f6cf62,#4a3a0c);--mat:light-dark(#8fd0c6,#123f3b);--card:light-dark(#fff,#20282a);--stem:light-dark(#182022,#eef1ee);--bad:light-dark(#a00d16,#ff8f8a);--badbg:light-dark(#b3141c,#8e1a20);
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:26px}h2{font-size:25px}h3{font-size:18px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.b{min-height:44px;border:1.5px solid var(--ink);background:var(--bg);border-radius:6px;padding:0 14px;cursor:pointer}
+.b.p{background:var(--ink);color:var(--bg);font-weight:600}.b.d{border-color:var(--bad);color:var(--bad)}
+header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 16px 8px}
+#copia{flex:1 1 240px;color:var(--soft);font-size:15px;line-height:1.3}#copia.alert{color:var(--bad);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px;align-items:center}
+.find{position:relative;flex:1 1 210px;max-width:340px}
+input,select,textarea{width:100%;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);padding:8px 12px;font-size:16px}
+textarea{min-height:110px;resize:vertical;line-height:1.4}
+.hits{position:absolute;z-index:9;left:0;right:0;top:48px;max-height:50vh;overflow:auto;background:var(--bg);border:1.5px solid var(--ink);border-radius:6px}
+.hits.in{position:static;margin-top:6px;max-height:230px}
+.hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;min-height:44px;cursor:pointer;line-height:1.25}
+.hits small{display:block;color:var(--soft)}.hits p{padding:10px 12px}
+.gen{display:flex;gap:4px;align-items:center}.gen .b{padding:0;width:44px}.gen .b:last-child{width:auto;padding:0 12px}.gen [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{position:relative;flex:1;min-height:0;border-top:1.5px solid var(--ink)}
+#view{height:100%;overflow:auto;background:var(--card);cursor:grab;overscroll-behavior:contain;touch-action:pan-x pan-y}#view.drag{cursor:grabbing;user-select:none}
+#size{position:relative;background:linear-gradient(90deg,var(--pat) 50%,var(--mat) 50%)}
+#tree{position:absolute;left:0;top:0;transform-origin:0 0}#tree svg{position:absolute;inset:0;overflow:visible}
+.side{position:absolute;bottom:26px;font:600 24px/1.1 var(--serif);width:230px}.side small{display:block;font:400 15px/1.3 "Avenir Next",system-ui,sans-serif;margin-top:4px}
+.c{position:absolute;width:158px;height:126px;padding:8px 10px 6px;text-align:left;background:var(--card);border:1.5px solid var(--stem);border-radius:5px;cursor:pointer;font-size:13.5px;line-height:1.22;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.c b{font-size:14.5px;line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+.c i{font-style:normal;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.c em{font-style:normal;color:var(--bad);font-weight:700;font-size:12.5px;line-height:1.12;margin-top:auto;flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c.contradicho{border:3px solid var(--bad);padding:6.5px 8.5px 4.5px}.c.cond{border-style:dashed}.c.on{box-shadow:0 0 0 4px var(--ink)}
+.c.root{background:var(--ink);color:var(--bg)}.c.root i{color:inherit}
+.st{position:absolute;width:108px;text-align:center;font-size:12.5px;line-height:20px;height:22px;border-radius:11px;background:var(--card);border:1px solid var(--stem);pointer-events:none}
+.st.contradicho,.tag.contradicho{background:var(--badbg);color:#fff;border-color:var(--badbg);font-weight:700}.st.probable{font-weight:700}
+.st.documentado,.st.probado,.tag.documentado,.tag.probado{background:var(--ink);color:var(--bg);font-weight:700}
+.st.decision,.tag.decision{border-width:2px;border-style:double;border-width:3px;line-height:16px;font-weight:700}.tag.decision{line-height:inherit}
+.m{position:absolute;height:32px;border-radius:16px;border:1.5px solid var(--stem);background:var(--stem);color:var(--bg);font-size:14px;cursor:pointer;padding:0}
+.m.open,.m.add{background:var(--card);color:var(--ink)}.m::after{content:"";position:absolute;inset:-6px 0}
+#info{position:absolute;right:0;top:0;bottom:0;width:min(400px,100%);background:var(--bg);border-left:1.5px solid var(--ink);padding:16px 20px 40px;overflow:auto;-webkit-overflow-scrolling:touch}
+.top .b{flex:none}.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+dl{margin:12px 0 0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{display:inline-block;margin-top:10px;padding:1px 12px;border-radius:14px;border:1.5px solid var(--ink);font-weight:700;font-size:15px}
+.box{border-top:1.5px solid var(--ink);margin-top:20px;padding-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.go{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;min-height:44px;cursor:pointer;line-height:1.3}.go b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.go small{display:block;color:var(--soft);font-size:14.5px}
+label{display:block;margin-top:14px;font-weight:600}label input,label select,label textarea{margin-top:4px;font-weight:400}label small{display:block;font-weight:400;color:var(--soft)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;min-height:22px;height:22px;margin:0;flex:none}
+#start{position:absolute;inset:0;overflow:auto;background:linear-gradient(90deg,var(--pat) 50%,var(--mat) 50%);padding:24px 16px}
+#start>div{background:var(--bg);border:1.5px solid var(--ink);border-radius:5px;max-width:560px;margin:0 auto;padding:26px 28px}
+dialog{border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);width:min(520px,calc(100% - 32px));padding:24px}dialog::backdrop{background:#0008}
+dialog p{margin-top:12px}
+#toast{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;z-index:20;max-width:calc(100% - 24px)}
+#toast button{border:1.5px solid var(--bg);background:none;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+.key{display:flex;gap:10px;margin-top:14px;align-items:flex-start}.key svg{flex:none;margin-top:7px}a{color:inherit}.soft{color:var(--soft)}
+@media(max-width:700px){h1{font-size:22px}.gen>span,#out,#in{display:none}header .b,.bar .b{padding:0 10px;font-size:15px}.gen .b{width:36px}#copia{flex-basis:200px}#info{top:auto;height:72%;width:100%;border-left:0;border-top:3px solid var(--ink)}}
+</style></head><body>
+<header><h1 id="tit">Mi árbol</h1><p id="copia" role="status"></p><button class="b" id="pend">Por comprobar</button><button class="b" id="help">Ayuda</button><button class="b p" id="bCopia">Guardar copia</button><button class="b" id="bAbrir">Abrir archivo</button><input type="file" id="file" hidden></header>
+<div class="bar" id="bar"><div class="find"><input id="q" type="search" placeholder="Buscar a una persona" aria-label="Buscar a una persona" autocomplete="off" autocorrect="off"><div class="hits" id="hits" hidden></div></div>
+<div class="gen" id="gen" role="group" aria-label="Generaciones desplegadas"></div>
+<button class="b" id="home">Volver a mí</button><button class="b" id="fit">Ver todo</button><button class="b" id="out" aria-label="Alejar">−</button><button class="b" id="in" aria-label="Acercar">+</button></div>
+<div class="stage"><div id="view" tabindex="0" aria-label="Árbol. Arrastra para moverte"><div id="size"><div id="tree"></div></div></div>
+<aside id="info" hidden></aside>
+<div id="start" hidden><div><h2>Empieza tu árbol</h2><p style="margin-top:10px">Si ya tienes un archivo con tu árbol, ábrelo. Si no, empieza por ti.</p>
+<div class="row"><button class="b p" id="sAbrir">Abrir mi archivo</button></div>
+<form id="sForm" class="box"><h3>Empezar por mí</h3><div id="sCampos"></div><div class="row"><button class="b p">Crear mi ficha</button></div></form>
+<p class="box soft">Lo que escribas se guarda solo en este dispositivo. Esta página no lo envía a ninguna parte.</p></div></div></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST=['probado','documentado','decision','probable','tentativo','contradicho'];
+const T={probado:'✓ Probado',documentado:'Documentado',decision:'Decisión mía',probable:'Probable',tentativo:'Tentativo',contradicho:'Contradicho'};
+const SAY={probado:'los documentos coinciden, no quedan contradicciones y tú lo aprobaste',documentado:'un documento leído nombra al padre o a la madre',decision:'lo determinas tú; los documentos no lo dicen o dicen otra cosa',probable:'hay apoyo, pero falta el documento',tentativo:'solo consta en otros árboles o se deduce',contradicho:'un registro o las fechas no encajan'};
+const DASH={probable:'12 6',tentativo:'2 7',decision:'22 5 4 5'},WID={probado:9,documentado:5,contradicho:5,decision:5};
+const low=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const year=d=>{const m=String(d||'').match(/\d{4}/g);return m?+m[m.length-1]:null};
+const link=s=>E(s).replace(/https?:\/\/(?:(?!&#(?:60|62|34|39);)[^\s])+/g,u=>{const t=u.match(/[).,;]*$/)[0],h=t&&!/&#\d+;$/.test(u)?u.slice(0,-t.length):u;return `<a href="${h}" target="_blank" rel="noopener noreferrer">${h}</a>${u.slice(h.length)}`});
+
+/* ---------- Datos ---------- */
+let D=null,P=new Map();            // D: árbol completo; P: personas por id
+const str=(x,n=20000)=>typeof x=='string'?x.slice(0,n):typeof x=='number'?String(x):'';
+// Reconstruye el árbol campo por campo: nada de un archivo abierto entra sin pasar por aquí.
+function limpiar(x){
+  if(!x||x.formato!='mi-arbol'||!Array.isArray(x.personas))throw Error('Este archivo no es una copia de tu árbol.');
+  const ps=[],ids=new Set();
+  for(const p of x.personas){const id=str(p?.id,80);if(!id||ids.has(id))continue;ids.add(id);
+    ps.push({id,nombre:str(p.nombre,300),apellidos:str(p.apellidos,300),sexo:p.sexo=='F'||p.sexo=='M'?p.sexo:'',nac:str(p.nac,200),nl:str(p.nl,300),def:str(p.def,200),dl:str(p.dl,300),aviso:str(p.aviso,200),notas:str(p.notas),padres:p.padres,parejas:p.parejas})}
+  if(!ps.length)throw Error('El archivo no contiene ninguna persona.');
+  for(const p of ps){const v=new Set([p.id]),w=new Set([p.id]);
+    p.padres=(Array.isArray(p.padres)?p.padres:[]).filter(l=>l&&ids.has(l.id)&&!v.has(l.id)&&v.add(l.id)).map(l=>({id:l.id,rol:l.rol=='madre'?'madre':'padre',estado:ST.includes(l.estado)?l.estado:'tentativo',prueba:str(l.prueba),falta:str(l.falta),lado:!!l.lado}));
+    p.parejas=(Array.isArray(p.parejas)?p.parejas:[]).filter(l=>l&&ids.has(l.id)&&!w.has(l.id)&&w.add(l.id)).map(l=>({id:l.id,nota:str(l.nota,2000),ver:!!l.ver}))}
+  return{formato:'mi-arbol',version:1,raiz:ids.has(x.raiz)?x.raiz:ps[0].id,cambios:+x.cambios||0,copia:str(x.copia,40),rev:+x.rev||0,personas:ps}}
+function poner(d){D=d;P=new Map(d?d.personas.map(p=>[p.id,p]):[])}
+const nom=p=>[p.nombre,p.apellidos].filter(Boolean).join(' ')||'Sin nombre';
+const yrs=p=>{const a=year(p.nac),b=year(p.def);return a&&b?a+' a '+b:a?'n. '+a:b?'m. '+b:'sin fechas'};
+const hijos=id=>D.personas.filter(p=>p.padres.some(l=>l.id==id)).sort((a,b)=>(year(a.nac)||9999)-(year(b.nac)||9999));
+const nuevoId=()=>{let i;do i='P'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);while(P.has(i));return i};
+function desciende(a,b){const v=new Set(),f=i=>i==b||!v.has(i)&&(v.add(i),P.get(i).padres.some(l=>f(l.id)));return f(a)} // ¿b es a o antepasado de a?
+
+/* ---------- Guardado en el dispositivo ---------- */
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('mi-arbol',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+let DB,cola=Promise.resolve(),fallo=false;
+const leer=async()=>{DB??=await db();return new Promise((ok,no)=>{const r=DB.transaction('a').objectStore('a').get('arbol');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})};
+function guardar(){const s=D?JSON.stringify(D):null;return cola=cola.then(async()=>{DB??=await db();await new Promise((ok,no)=>{const t=DB.transaction('a','readwrite'),o=t.objectStore('a');s?o.put(s,'arbol'):o.delete('arbol');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});fallo=false}).catch(e=>{console.error(e);fallo=true;DB=null}).then(estado)}
+let antes=null;
+function cambio(f,msg){antes={s:D?JSON.stringify(D):null,v:vista};f();if(D){D.cambios++;D.rev=Date.now()}guardar();pintar();aviso(msg,true)}
+function deshacer(){if(!antes)return;const a=antes;antes=null;const c=D?.cambios||0;poner(a.s?JSON.parse(a.s):null);if(D){D.cambios=c+1;D.rev=Date.now()}vista=a.v&&P.has(a.v)?a.v:D?.raiz;guardar();cerrar();pintar();aviso('Cambio deshecho')}
+let tt;function aviso(m,u){clearTimeout(tt);$('toast').innerHTML=`<span>${E(m)}</span>${u?'<button id="undo">Deshacer</button>':''}`;$('toast').hidden=false;if(u)$('undo').onclick=deshacer;tt=setTimeout(()=>$('toast').hidden=true,u?9000:4000)}
+const fecha=d=>new Date(d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'});
+function estado(){const c=$('copia');$('bCopia').hidden=$('pend').hidden=!D;c.classList.toggle('alert',fallo||!!D&&D.cambios>=10);
+  c.textContent=!D?'':fallo?'No se pudo guardar en este dispositivo. Guarda una copia ahora.':!D.copia?'Todavía no has guardado ninguna copia.':D.cambios?`${D.cambios==1?'1 cambio':D.cambios+' cambios'} sin copia. Última copia: ${fecha(D.copia)}.`:`Todo está en tu copia del ${fecha(D.copia)}.`}
+async function copiar(){const hoy=new Date(),n=D.cambios,rev=D.rev,d={...D,cambios:0,copia:hoy.toISOString()};
+  const p=x=>String(x).padStart(2,'0'),f=new File([JSON.stringify(d,null,1)],`mi-arbol-${hoy.getFullYear()}-${p(hoy.getMonth()+1)}-${p(hoy.getDate())}-${p(hoy.getHours())}${p(hoy.getMinutes())}.json`,{type:'application/json'});
+  if(navigator.maxTouchPoints>1&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return aviso('No se guardó la copia');bajar(f)}}else bajar(f);
+  if(D.rev==rev)D.cambios=0;else D.cambios=Math.max(0,D.cambios-n);D.copia=d.copia;guardar();aviso('Copia preparada. Comprueba que está en Archivos.')}
+function bajar(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+
+/* ---------- Lectura de GEDCOM ---------- */
+function gedcom(t){
+  const R=new Map();let cur=null,st=[];
+  for(const l of t.replace(/^\uFEFF/,'').split(/\r\n|\n|\r/)){const m=l.match(/^\s*(\d+) (?:@([^@]+)@ )?(\w+) ?(.*)$/);
+    if(!m){if(st.length)st[st.length-1].v+=' '+l;continue}
+    const n=+m[1],e={t:m[3],v:m[4],k:[]};
+    if(!n){cur=e;st=[e];if(m[2])R.set(m[2],e);continue}
+    if(!cur)continue;st.length=Math.min(st.length,n);const up=st[st.length-1];
+    if(e.t=='CONC'){up.v+=e.v;continue}if(e.t=='CONT'){up.v+='\n'+e.v;continue}up.k.push(e);st.push(e)}
+  const g=(e,t)=>e.k.find(x=>x.t==t),v=(e,t)=>e&&g(e,t)?.v.trim()||'',ref=s=>s.replace(/@/g,'').trim();
+  const txt=s=>s.replace(/@@/g,'@').replace(/<br ?\/?>|<\/p>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim();
+  const MES={JAN:'ene',FEB:'feb',MAR:'mar',APR:'abr',MAY:'may',JUN:'jun',JUL:'jul',AUG:'ago',SEP:'sep',OCT:'oct',NOV:'nov',DEC:'dic'};
+  const fe=d=>d.replace(/^FROM (.*) TO (.*)$/,'de $1 a $2').replace(/^BET (.*) AND (.*)$/,'entre $1 y $2').replace(/^(ABT|EST|CAL) /,'h. ').replace(/^BEF /,'antes de ').replace(/^(AFT|FROM) /,'después de ').replace(/^TO /,'antes de ').replace(/\b[A-Z]{3}\b/g,m=>MES[m]||m);
+  const ev=(e,ts)=>{let d='',p='';for(const x of e.k)if(ts.includes(x.t)){d||=fe(v(x,'DATE'));p||=v(x,'PLAC')}return[d,txt(p)]};
+  const ps=[],M=new Map();
+  for(const[id,e]of R)if(e.t=='INDI'){const n=g(e,'NAME'),raw=(n?.v||'').match(/^([^/]*)\/?([^/]*)\/?(.*)$/)||['','','',''];
+    let[nac,nl]=ev(e,['BIRT']);if(!nac){const b=ev(e,['CHR','BAPM']);if(b[0])nac='bautizo '+b[0];nl||=b[1]}
+    let[def,dl]=ev(e,['DEAT']);if(!def){const b=ev(e,['BURI']);if(b[0])def='entierro '+b[0];dl||=b[1]}
+    const no=[],oc=e.k.filter(x=>x.t=='OCCU'&&x.v).map(x=>x.v);if(oc.length)no.push('Ocupación: '+oc.join('; ')+'.');
+    for(const x of e.k)if(x.t=='NOTE'){const s=/^@.+@$/.test(x.v)?R.get(ref(x.v))?.v:x.v;if(s)no.push(txt(s))}
+    const so=new Set();for(const x of e.k)if(x.t=='SOUR'){const s=/^@.+@$/.test(x.v)?v(R.get(ref(x.v)),'TITL'):x.v;if(s)so.add(txt(s))}
+    if(so.size)no.push('Fuentes citadas en el archivo:\n'+[...so].map(s=>'- '+s).join('\n'));
+    const s=v(e,'SEX'),p={id,nombre:txt(n&&v(n,'GIVN')||raw[1]).replace(/\s+/g,' '),apellidos:txt(n&&v(n,'SURN')||raw[2]).replace(/\s+/g,' '),sexo:s=='F'||s=='M'?s:'',nac,nl,def,dl,notas:no.join('\n\n'),padres:[],parejas:[]};ps.push(p);M.set(id,p)}
+  for(const e of R.values())if(e.t=='FAM'){const h=M.get(ref(v(e,'HUSB'))),w=M.get(ref(v(e,'WIFE'))),[d,l]=ev(e,['MARR']),nota=d||l?'Matrimonio: '+[d,l].filter(Boolean).join(', '):'';
+    if(h&&w){h.parejas.push({id:w.id,nota});w.parejas.push({id:h.id,nota})}
+    for(const c of e.k)if(c.t=='CHIL'){const p=M.get(ref(c.v));if(p)for(const[q,rol]of[[h,'padre'],[w,'madre']])if(q)p.padres.push({id:q.id,rol,estado:'tentativo',prueba:'Viene del archivo importado, sin revisar.'})}}
+  return limpiar({formato:'mi-arbol',personas:ps,raiz:ps[0]?.id})}
+
+/* ---------- Dibujo del árbol ---------- */
+const W=158,H=126,GX=16,GY=94;let vista=null,N=new Map(),RT=null,open=new Set(),z=1,pos,S,sel=null,selK=null,G=0;
+function armar(){N=new Map();let cupo=6000;
+  const f=(p,k,g,x)=>{const n={k,p,g,kids:[],...x};N.set(k,n);if(cupo--<0||x.pila?.has(p.id))return n;
+    const pila=new Set(x.pila).add(p.id),cond=x.cond||(x.l?.estado=='contradicho'?k:'');
+    const L=p.padres.filter(l=>!pila.has(l.id)),o=l=>(l.lado?2:0)+(l.rol=='madre'?1:0);L.sort((a,b)=>o(a)-o(b));
+    const dentro=new Set(L.map(l=>l.id));
+    for(const l of L){const q=P.get(l.id),side=g?x.side:l.rol=='madre'?'mat':'pat',b={child:n,side,cond,lat:x.lat||l.lado,pila},m=()=>n.kids.push(f(q,k+'>'+q.id,g+1,{...b,l}));
+      const u=l.lado?[]:q.parejas.filter(y=>y.ver&&!dentro.has(y.id)&&!pila.has(y.id)),us=()=>u.forEach(y=>{dentro.add(y.id);n.kids.push(f(P.get(y.id),k+'>'+y.id,g+1,{...b,l:null,lat:true,union:k+'>'+q.id}))});
+      if(l.rol=='madre'){m();us()}else{us();m()}}
+    return n};
+  RT=f(P.get(vista),'0',0,{side:''})}
+const kin=n=>n.kids.reduce((a,q)=>a+(q.union?0:1+kin(q)),0);
+function lay(){pos={};const f=n=>{const g=n.g,k=open.has(n.k)?n.kids:[];if(!k.length)return{x:{[n.k]:0},l:{[g]:0},r:{[g]:W}};
+  const s=k.map(f),o=s[0];for(const q of s.slice(1)){let sh=0;for(const h in q.l)if(h in o.r)sh=Math.max(sh,o.r[h]-q.l[h]+GX);if(!g)sh+=30;
+    for(const j in q.x)o.x[j]=q.x[j]+sh;for(const h in q.l){if(!(h in o.l))o.l[h]=q.l[h]+sh;o.r[h]=q.r[h]+sh}}
+  const dk=k.filter(q=>!q.union),c=dk.reduce((a,q)=>a+o.x[q.k],0)/dk.length;o.x[n.k]=c;o.l[g]=c;o.r[g]=c+W;return o};
+ const o=f(RT);let mid=o.x['0']+W/2,a=-1e9,b=1e9,l=1e9,r=-1e9,top=0;
+ for(const i in o.x){const s=N.get(i).side;if(s=='pat')a=Math.max(a,o.x[i]+W);else if(s=='mat')b=Math.min(b,o.x[i])}
+ if(a>-1e9||b<1e9){if(a>b){for(const i in o.x)if(N.get(i).side=='mat')o.x[i]+=a-b+30;b=a+30}mid=b==1e9?a+15:a==-1e9?b-15:(a+b)/2;o.x['0']=mid-W/2}
+ for(const i in o.x){l=Math.min(l,o.x[i]);r=Math.max(r,o.x[i]+W);top=Math.max(top,N.get(i).g)}
+ const half=Math.max(mid-l,r-mid,250)+12;for(const i in o.x)pos[i]=o.x[i]-mid+half;return{w:2*half,h:(top+1)*(H+GY)+12,mid:half}}
+function draw(){S=lay();const Y=g=>S.h-24-H-g*(H+GY);let v='',h='';
+ for(const i in pos){const n=N.get(i),d=n.p,x=pos[i],y=Y(n.g),e=n.l?.estado;
+  if(n.union){const u=pos[n.union],[a,b]=u>x?[x+W,u]:[u+W,x];v+=`<path d="M${a} ${y+H/2-4}H${b}M${a} ${y+H/2+4}H${b}" stroke="var(--stem)" stroke-width="3"/>`;h+=`<span class="st" style="left:${x+W/2-54}px;top:${y+H+6}px">Al lado</span>`}
+  else if(n.child){const px=pos[n.child.k]+W/2,py=Y(n.g-1),cx=x+W/2,bad=e=='contradicho',pa=`<path d="M${cx} ${y+H}V${py-40}H${px}V${py}" fill="none" stroke="${bad?'var(--bad)':'var(--stem)'}" stroke-width="${WID[e]||3}" stroke-dasharray="${DASH[e]||''}"${n.cond||n.lat?' opacity=".55"':''}/>`;
+   v=bad?pa+v:v+pa;h+=`<span class="st ${e}" style="left:${cx-54}px;top:${y+H+6}px">${T[e]}</span>`}
+  const c=s=>E(s.split(',')[0]);
+  h+=`<button class="c ${e||''} ${n.child?'':'root'} ${n.cond||n.lat?'cond':''} ${selK==i?'on':''}" data-i="${E(i)}" style="left:${x}px;top:${y}px"><b>${E(nom(d))}</b>${d.nac?`<i>n. ${c(d.nac)}</i>`:''}${d.def?`<i>m. ${c(d.def)}</i>`:''}${d.nac||d.def?'':'<i>Sin fechas</i>'}${d.aviso?`<em>${E(d.aviso)}</em>`:d.nl?`<i>${c(d.nl)}</i>`:''}</button>`;
+  if(n.kids.length){if(n.g){const o=open.has(i),w=o?36:128;h+=`<button class="m ${o?'open':''}" data-m="${E(i)}" aria-expanded="${o}" aria-label="${o?'Plegar':'Desplegar'} la ascendencia de ${E(nom(d))}" style="width:${w}px;left:${x+W/2-w/2}px;top:${y-39}px">${o?'−':'Ver '+kin(n)+' más arriba'}</button>`}}
+  else if(!n.lat)h+=`<button class="m add" data-a="${E(i)}" style="width:128px;left:${x+W/2-64}px;top:${y-39}px" aria-label="Añadir padre o madre de ${E(nom(d))}">Añadir padres</button>`}
+ const side=s=>{const q=RT.kids.find(k=>k.side==s&&!k.lat);return q?`<p class="side" style="${s=='pat'?`right:${S.w-S.mid+W/2+14}px;text-align:right`:`left:${S.mid+W/2+14}px`}">${E(q.p.apellidos)}<small>Línea ${s=='pat'?'paterna':'materna'}</small></p>`:''};
+ $('tree').innerHTML=`<svg width="${S.w}" height="${S.h}">${v}</svg>${side('pat')}${side('mat')}${h}`;$('tree').style.width=S.w+'px';$('tree').style.height=S.h+'px';zoom(z)}
+let ox=0,oy=0;const V=$('view');
+function zoom(n){z=Math.min(1.6,Math.max(.1,n));const w=Math.max(V.clientWidth,S.w*z),h=Math.max(V.clientHeight,S.h*z);ox=(w-S.w*z)/2;oy=h-S.h*z;$('tree').style.transform=`translate(${ox}px,${oy}px) scale(${z})`;$('size').style.cssText=`width:${w}px;height:${h}px`}
+function at(k,b){if(!(k in pos))return;const wide=!$('info').hidden&&innerWidth>700?$('info').offsetWidth:0;V.scrollTo({left:ox+(pos[k]+W/2)*z-(V.clientWidth-wide)/2,top:b?1e6:oy+(S.h-24-H/2-N.get(k).g*(H+GY))*z-V.clientHeight*(innerWidth>700?.5:.14)})}
+function keep(f){const cx=(V.scrollLeft+V.clientWidth/2-ox)/z,cy=(V.scrollTop+V.clientHeight/2-oy)/z;f();V.scrollLeft=ox+cx*z-V.clientWidth/2;V.scrollTop=oy+cy*z-V.clientHeight/2}
+const carta=k=>[...document.querySelectorAll('.c')].find(c=>c.dataset.i==k);
+function hold(k,f){const a=carta(k)?.getBoundingClientRect();f();const b=carta(k)?.getBoundingClientRect();if(a&&b){V.scrollLeft+=b.left-a.left;V.scrollTop+=b.top-a.top}}
+function mark(n){G=n;document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==n))}
+function gen(n,min=.7){open.clear();N.forEach(d=>d.g<n&&d.kids.length&&open.add(d.k));mark(n);draw();zoom(Math.min(1,Math.max(min,V.clientWidth/S.w)));at('0',1)}
+function inicio(){innerWidth>1000?gen(3,.7):innerWidth>600?gen(2,.75):gen(1,.9)}
+function pintar(){estado();$('start').hidden=!!D;$('bar').hidden=!D;if(!D){cerrar();$('tree').innerHTML='';return}
+ if(!P.has(vista))vista=D.raiz;const ini=!RT||RT.p.id!=vista;armar();$('tit').textContent=vista==D.raiz?'Mi árbol':'Árbol desde '+nom(P.get(vista));
+ for(const k of open)if(!N.get(k)?.kids.length)open.delete(k);
+ const max=Math.max(1,...[...N.values()].map(n=>n.g));$('gen').innerHTML='<span>Generaciones</span>'+[1,2,3,4,5,6].filter(n=>n<max).concat(max).map(n=>`<button class="b" data-g="${n}">${n==max?'Todas':n}</button>`).join('');
+ if(ini)inicio();else{open.add('0');if(!RT.kids.length)open.delete('0');mark(G);const k=selK in pos?selK:'0';hold(k,draw)}}
+function ir(id){const n=[...N.values()].filter(n=>n.p.id==id).sort((a,b)=>!!a.lat-!!b.lat||a.g-b.g)[0];
+ if(n){for(let q=n.child;q;q=q.child)open.add(q.k);mark(0);z=Math.max(z,.85);ver(id,n.k);draw();at(n.k)}else ver(id,null)}
+
+/* ---------- Ficha y formularios ---------- */
+const panel=(h)=>{const i=$('info');i.innerHTML=h;i.hidden=false;i.scrollTop=0};
+let editando=false;
+function cerrar(){$('info').hidden=true;$('info').innerHTML='';sel=selK=null;editando=false;document.querySelectorAll('.c.on').forEach(c=>c.classList.remove('on'))}
+const row=(t,x)=>x?`<dt>${t}</dt><dd>${x}</dd>`:'',cab=t=>`<div class="top"><h2>${E(t)}</h2><button class="b" data-x="cerrar">Cerrar</button></div>`;
+const fila=(p,s)=>`<button class="go" data-x="ir" data-id="${E(p.id)}"><b>${E(nom(p))}</b><small>${s}</small></button>`;
+const vinc=(p,l)=>{const q=P.get(l.id);return`<span class="tag ${l.estado}">${T[l.estado]}</span>${l.lado?' <span class="tag">Al lado</span>':''}<dl>${row('Qué se sabe',link(l.prueba))}${row('Qué falta',link(l.falta))}</dl><div class="row"><button class="b" data-x="fVinc" data-h="${E(p.id)}" data-id="${E(q.id)}">Editar este vínculo</button></div>`};
+function ver(id,k){const p=P.get(id);sel=id;selK=k;editando=false;const n=N.get(k),hs=hijos(id),c=n?.child&&n.l?n.child.p:hs[0],l=c?.padres.find(l=>l.id==id),y=year(p.nac);
+ const u=new URLSearchParams({'q.givenName':p.nombre,'q.surname':p.apellidos});if(y){u.set('q.birthLikeDate.from',y-3);u.set('q.birthLikeDate.to',y+3)}
+ const falta=['padre','madre'].filter(r=>!p.padres.some(l=>l.rol==r&&!l.lado));
+ panel(cab(nom(p))+(p.aviso?`<p style="color:var(--bad);font-weight:600;margin-top:8px">${E(p.aviso)}</p>`:'')+
+ (n?.cond?`<p style="margin-top:8px">Queda en duda mientras no se resuelva el vínculo de ${E(nom(N.get(n.cond).p))}, más abajo en el árbol.</p>`:'')+
+ `<dl>${row('Nacimiento',E([p.nac,p.nl].filter(Boolean).join(', ')))}${row('Muerte',E([p.def,p.dl].filter(Boolean).join(', ')))}</dl>
+ <div class="row"><button class="b p" data-x="fPers" data-id="${E(id)}">Editar ficha</button><a class="b" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://www.familysearch.org/es/search/record/results?${E(u)}">Buscar en FamilySearch</a>${vista==id?'':`<button class="b" data-x="desde" data-id="${E(id)}">Ver el árbol desde aquí</button>`}</div>`+
+ (l?`<div class="box"><h3>¿Es ${l.rol} de ${E(nom(c))}?</h3>${vinc(c,l)}</div>`:'')+
+ `<div class="box"><h3>Padres</h3>${p.padres.map(l=>fila(P.get(l.id),`${l.rol=='madre'?'Madre':'Padre'}, ${T[l.estado].replace('✓ ','').toLowerCase()}${l.lado?', al lado':''}`)).join('')}<div class="row">${(falta.length?falta:['otro']).map(r=>`<button class="b" data-x="fNuevo" data-r="${r}" data-id="${E(id)}">Añadir ${r=='otro'?'otro posible padre o madre':r}</button>`).join('')}</div></div>
+ <div class="box"><h3>Parejas</h3>${p.parejas.map(l=>fila(P.get(l.id),link(l.nota)||yrs(P.get(l.id)))+`<button class="b" data-x="fPar" data-h="${E(id)}" data-id="${E(l.id)}">Editar esta unión</button>`).join('')}<div class="row"><button class="b" data-x="fNuevo" data-r="pareja" data-id="${E(id)}">Añadir pareja</button></div></div>
+ <div class="box"><h3>Hijos</h3>${hs.map(h=>fila(h,yrs(h))).join('')}<div class="row"><button class="b" data-x="fNuevo" data-r="hijo" data-id="${E(id)}">Añadir hijo o hija</button></div></div>`+
+ (p.notas?`<div class="box"><h3>Notas</h3><dl><dd>${link(p.notas)}</dd></dl></div>`:''));
+ document.querySelectorAll('.c').forEach(c=>c.classList.toggle('on',c.dataset.i==k))}
+const inp=(n,t,v='',s='')=>`<label>${t}${s?`<small>${s}</small>`:''}<input name="${n}" value="${E(v)}" autocomplete="off"></label>`,area=(n,t,v='',s='')=>`<label>${t}${s?`<small>${s}</small>`:''}<textarea name="${n}">${E(v)}</textarea></label>`;
+const campos=(p={},corto)=>inp('nombre','Nombre',p.nombre)+inp('apellidos','Apellidos',p.apellidos)+`<label>Sexo<select name="sexo">${[['','Sin indicar'],['F','Mujer'],['M','Hombre']].map(([v,t])=>`<option value="${v}"${v==(p.sexo||'')?' selected':''}>${t}</option>`).join('')}</select></label>`+
+ inp('nac','Fecha de nacimiento',p.nac,'Como la sepas: 4 may 1912, h. 1870, antes de 1814')+inp('nl','Lugar de nacimiento',p.nl)+(corto?'':inp('def','Fecha de muerte',p.def)+inp('dl','Lugar de muerte',p.dl)+inp('aviso','Aviso en la tarjeta',p.aviso,'Una línea corta, si algo pide cuidado')+area('notas','Notas y enlaces',p.notas));
+const camposV=(l={})=>`<label>Qué tan seguro es<select name="estado">${ST.map(s=>`<option value="${s}"${s==(l.estado||'tentativo')?' selected':''}>${T[s].replace('✓ ','')}: ${SAY[s]}</option>`).join('')}</select></label>`+area('prueba','Qué se sabe',l.prueba,'Documento, fecha, folio y enlace')+area('falta','Qué falta',l.falta)+`<label class="chk"><input type="checkbox" name="lado"${l.lado?' checked':''}>Mostrar al lado, fuera de mi línea directa</label>`;
+const pie=(q='')=>`<div class="row"><button class="b p">Guardar</button><button type="button" class="b" data-x="volver">Cancelar</button>${q}</div>`;
+const datos=f=>{const o={};for(const e of f.elements)if(e.name)o[e.name]=e.type=='checkbox'?e.checked:e.value.trim();return o};
+let enviar=null;
+function form(t,h,f){editando=true;panel(`<h2>${E(t)}</h2><form id="f">${h}</form>`);enviar=f}
+const X={cerrar,volver(){editando=false;sel?ver(sel,selK):cerrar()},ir:d=>ir(d.id),
+ desde(d){vista=d.id;cerrar();pintar()},
+ fPers(d){const p=P.get(d.id);form('Editar ficha',campos(p)+pie()+(p.id==D.raiz?'':`<div class="box"><button type="button" class="b d" data-x="quitar" data-id="${E(p.id)}">Quitar a esta persona del árbol</button></div>`),o=>{cambio(()=>Object.assign(p,o),'Ficha guardada')})},
+ quitar(d){const p=P.get(d.id);dialogo(`<h2>¿Quitar a ${E(nom(p))}?</h2><p>Se quitan su ficha y sus vínculos. Sus padres e hijos siguen en el árbol.</p>`,[['Quitar del árbol',()=>{sel=null;cambio(()=>{D.personas=D.personas.filter(x=>x!=p);for(const x of D.personas){x.padres=x.padres.filter(l=>l.id!=p.id);x.parejas=x.parejas.filter(l=>l.id!=p.id)}poner(D)},'Persona quitada');cerrar()}]])},
+ fVinc(d){const c=P.get(d.h),l=c.padres.find(l=>l.id==d.id);form(`Vínculo de ${nom(P.get(d.id))} con ${nom(c)}`,`<label>Es su<select name="rol"><option value="padre"${l.rol=='padre'?' selected':''}>Padre</option><option value="madre"${l.rol=='madre'?' selected':''}>Madre</option></select></label>`+camposV(l)+pie(`<button type="button" class="b d" data-x="soltar" data-h="${E(d.h)}" data-id="${E(d.id)}">Quitar vínculo</button>`),o=>cambio(()=>Object.assign(l,o),'Vínculo guardado'))},
+ soltar(d){editando=false;cambio(()=>{const c=P.get(d.h);c.padres=c.padres.filter(l=>l.id!=d.id)},'Vínculo quitado. La persona sigue en tu árbol.');ir(d.id)},
+ fPar(d){const a=P.get(d.h),b=P.get(d.id),l=a.parejas.find(l=>l.id==d.id);form(`Unión de ${nom(a)} y ${nom(b)}`,area('nota','Matrimonio o unión',l.nota,'Fecha, lugar y documento')+`<label class="chk"><input type="checkbox" name="ver"${l.ver?' checked':''}>Mostrar a ${E(nom(b))} al lado en el árbol</label>`+pie(`<button type="button" class="b d" data-x="separar" data-h="${E(d.h)}" data-id="${E(d.id)}">Quitar unión</button>`),o=>cambio(()=>{Object.assign(l,o);const m=b.parejas.find(l=>l.id==a.id);if(m)m.nota=o.nota},'Unión guardada'))},
+ separar(d){editando=false;cambio(()=>{for(const[a,b]of[[d.h,d.id],[d.id,d.h]]){const p=P.get(a);p.parejas=p.parejas.filter(l=>l.id!=b)}},'Unión quitada');ver(d.h,selK)},
+ fNuevo(d){const p=P.get(d.id),r=d.r,tit={padre:'Añadir padre',madre:'Añadir madre',otro:'Añadir otro posible padre o madre',pareja:'Añadir pareja',hijo:'Añadir hijo o hija'}[r];let ya=null;
+  const rolSel=(t,v)=>`<label>${t}<select name="rol"><option value="padre">Padre</option><option value="madre"${v=='madre'?' selected':''}>Madre</option></select></label>`;
+  form(tit,`<p class="soft" style="margin-top:6px">${r=='hijo'?'Hijo o hija':r=='pareja'?'Pareja':r=='otro'?'Padre o madre':r=='padre'?'Padre':'Madre'} de ${E(nom(p))}</p><label>¿Ya está en tu árbol?<small>Escribe su nombre para no crear una ficha repetida</small><input id="ya" autocomplete="off"></label><div class="hits in" id="yaH" hidden></div><div id="nuevo"><h3 class="box">Persona nueva</h3>${campos({sexo:r=='padre'?'M':r=='madre'?'F':'',apellidos:r=='padre'?p.apellidos.split(/ y | /)[0]:''},true)}</div>`+
+   (r=='pareja'?area('nota','Matrimonio o unión','','Fecha, lugar y documento'):`<h3 class="box">El vínculo</h3>`+(r=='otro'?rolSel('Sería su'):r=='hijo'?rolSel(E(nom(p))+' es su',p.sexo=='F'?'madre':'padre'):'')+camposV(r=='otro'?{lado:true}:{}))+pie(),o=>{
+   if(!ya&&!o.nombre&&!o.apellidos){aviso('Escribe al menos un nombre o un apellido');return false}
+   if(ya){if(r!='pareja'&&(r=='hijo'?desciende(p.id,ya):desciende(ya,p.id))){aviso('No es posible: esa persona ya está en la línea contraria (sería antepasado de sí misma)');return false}
+    if((r=='pareja'?p.parejas:r=='hijo'?P.get(ya).padres:p.padres).some(l=>l.id==(r=='hijo'?p.id:ya))||ya==p.id){aviso('Ese vínculo ya existe');return false}}
+   cambio(()=>{let q=ya&&P.get(ya);if(!q){q={id:nuevoId(),nombre:o.nombre,apellidos:o.apellidos,sexo:o.sexo,nac:o.nac,nl:o.nl,def:'',dl:'',aviso:'',notas:'',padres:[],parejas:[]};D.personas.push(q);P.set(q.id,q)}
+    if(r=='pareja'){p.parejas.push({id:q.id,nota:o.nota,ver:false});if(!q.parejas.some(l=>l.id==p.id))q.parejas.push({id:p.id,nota:o.nota,ver:false})}
+    else{const[c,a]=r=='hijo'?[q,p]:[p,q];c.padres.push({id:a.id,rol:o.rol||r,estado:o.estado,prueba:o.prueba,falta:o.falta,lado:o.lado})}
+    for(const n of N.values())if(n.p==p)open.add(n.k)},'Persona añadida')});
+  buscador($('ya'),$('yaH'),id=>{ya=id;$('ya').value=nom(P.get(id));$('nuevo').hidden=true},()=>{ya=null;$('nuevo').hidden=false})},
+ };
+$('info').onclick=e=>{const b=e.target.closest('[data-x]');if(b)X[b.dataset.x](b.dataset)};
+$('info').addEventListener('submit',e=>{e.preventDefault();const s=sel,k=selK;if(enviar(datos(e.target))===false)return;editando=false;if(s&&P.has(s))ver(s,N.has(k)?k:null);else cerrar()});
+function buscador(i,h,cb,limpia){const f=()=>{const t=low(i.value).split(/\s+/).filter(Boolean);limpia?.();if(!t.length||!D){h.hidden=true;return}
+  const r=[];for(const p of D.personas){const n=low(nom(p)+' '+yrs(p));if(t.every(x=>n.includes(x)))r.push(p)}
+  const en=new Set([...N.values()].map(n=>n.p.id));r.sort((a,b)=>en.has(b.id)-en.has(a.id)||nom(a).localeCompare(nom(b),'es'));
+  h.innerHTML=r.slice(0,40).map(p=>`<button type="button" data-id="${E(p.id)}">${E(nom(p))}<small>${E([yrs(p),p.nl.split(',')[0]].filter(Boolean).join(', '))}</small></button>`).join('')||'<p>No hay nadie con ese nombre en tu árbol.</p>';h.hidden=false};
+ i.oninput=f;h.onclick=e=>{const b=e.target.closest('[data-id]');if(b){h.hidden=true;cb(b.dataset.id)}}}
+buscador($('q'),$('hits'),id=>{$('q').value='';$('q').blur();ir(id)});
+const intento=f=>e=>{if(!editando)return f(e);dialogo('<h2>Tienes un formulario abierto</h2><p>Si sigues, se pierde lo que no hayas guardado en él.</p>',[['Seguir sin guardar',()=>{editando=false;f(e)}]])};
+
+/* ---------- Diálogos y archivos ---------- */
+function dialogo(h,bs,no='Cancelar'){const d=$('dlg');d.innerHTML=h+`<div class="row">${bs.map((b,i)=>`<button class="b p" data-n="${i}">${b[0]}</button>`).join('')}<button class="b" data-n="-1">${no}</button></div>`;
+ d.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;d.close();bs[b.dataset.n]?.[1]()};d.showModal()}
+const elegir=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+ try{const t=await f.text(),j=t.trimStart()[0]=='{',ged=/^\uFEFF?\s*0 HEAD/.test(t);if(!j&&!ged)throw Error('No reconozco este archivo. Abre una copia de esta página o un GEDCOM (.ged).');
+  let d;if(j){let o;try{o=JSON.parse(t)}catch{throw Error('El archivo está incompleto o dañado. Prueba con otra copia.')}d=limpiar(o)}else d=gedcom(t);
+  const usar=()=>{const r=$('raizId')?.value;if(r&&d.personas.some(p=>p.id==r))d.raiz=r;RT=null;open.clear();cerrar();cambio(()=>{poner(d);vista=d.raiz;if(!ged)D.cambios=-1;else D.copia=''},'Árbol abierto');navigator.storage?.persist?.().catch(()=>{})};
+  const yo=d.personas.find(p=>p.id==d.raiz);
+  dialogo(`<h2>${d.personas.length.toLocaleString('es')} personas en el archivo</h2><p>El árbol empieza por ${E(nom(yo))}.</p>${ged?`<label>Empezar por otra persona<select id="raizId">${[...d.personas].sort((a,b)=>nom(a).localeCompare(nom(b),'es')).map(p=>`<option value="${E(p.id)}"${p==yo?' selected':''}>${E(nom(p))} (${yrs(p)})</option>`).join('')}</select></label>`:''}${D?`<p><b>Sustituye el árbol que tienes abierto</b> (${D.personas.length.toLocaleString('es')} personas${D.cambios?`, ${D.cambios} cambios sin copia`:''}).</p>`:''}`,[['Abrir este árbol',usar]]);
+ }catch(e){dialogo(`<h2>No se pudo abrir</h2><p>${E(e.message)}</p>`,[],'Entendido')}};
+$('bAbrir').onclick=intento(elegir);$('sAbrir').onclick=elegir;$('bCopia').onclick=copiar;
+$('sCampos').innerHTML=campos({},true);
+$('sForm').onsubmit=e=>{e.preventDefault();const o=datos(e.target);if(!o.nombre&&!o.apellidos)return aviso('Escribe tu nombre');const id=nuevoId();cambio(()=>{poner(limpiar({formato:'mi-arbol',raiz:id,personas:[{id,...o}]}));vista=id},'Ficha creada');navigator.storage?.persist?.().catch(()=>{})};
+$('pend').onclick=intento(()=>{sel=selK=null;const v=[...N.values()].filter(n=>n.p.aviso||n.l&&!n.lat&&['contradicho','tentativo'].includes(n.l.estado)),o=n=>(n.l?.estado=='contradicho'?0:n.p.aviso?1:2)*100+n.g,vis=new Set();
+ panel(cab('Por comprobar')+`<p style="margin-top:8px">Lo contradicho va primero, luego lo que tiene un aviso y después lo tentativo, de lo más cercano a lo más lejano.</p><div style="margin-top:14px">${v.sort((a,b)=>o(a)-o(b)).filter(n=>!vis.has(n.p.id)&&vis.add(n.p.id)).map(n=>fila(n.p,E(`Generación ${n.g}${n.l?', '+T[n.l.estado].toLowerCase():', al lado'}${n.p.aviso?'. '+n.p.aviso:''}`))).join('')||'<p>No hay nada pendiente.</p>'}</div>`)});
+$('help').onclick=intento(()=>{sel=selK=null;panel(cab('Ayuda')+`<h3 class="box">Qué significan las líneas</h3>${ST.map(s=>`<div class="key"><svg width="46" height="12"><line x1="2" x2="44" y1="6" y2="6" stroke="${s=='contradicho'?'var(--bad)':'var(--ink)'}" stroke-width="${WID[s]||3}" stroke-dasharray="${DASH[s]||''}"/></svg><span><b>${T[s]}:</b> ${SAY[s]}.</span></div>`).join('')}
+ <h3 class="box">Para hacer crecer el árbol</h3><p>Toca «Añadir padres» encima de una persona, o toca su tarjeta para corregirla y añadir pareja o hijos.</p>
+ <h3 class="box">Tus copias</h3><p>El árbol vive solo en este dispositivo. Si borras los datos de Safari, se borra. Toca «Guardar copia» al terminar cada día y elige «Guardar en Archivos», en iCloud Drive. Para recuperarlo, o llevarlo a otro dispositivo, toca «Abrir archivo» y elige la copia más reciente.</p>
+ <h3 class="box">Privacidad</h3><p>La página no envía tu árbol a ningún sitio. «Buscar en FamilySearch» abre esa web con el nombre, los apellidos y el año aproximado de la persona. Una copia contiene todo el árbol: cuida con quién la compartes.</p>`)});
+
+/* ---------- Gestos y arranque ---------- */
+$('gen').onclick=e=>{const b=e.target.closest('[data-g]');if(b)gen(+b.dataset.g)};
+let g0=null,moved=false;
+$('tree').onclick=e=>{if(moved)return;const m=e.target.closest('[data-m]'),a=e.target.closest('[data-a]'),c=e.target.closest('[data-i]');
+ if(m){const i=m.dataset.m;hold(i,()=>{open.has(i)?open.delete(i):open.add(i);mark(0);draw()})}
+ else if(a)intento(()=>{const n=N.get(a.dataset.a);ver(n.p.id,n.k);X.fNuevo({id:n.p.id,r:'padre'})})();
+ else if(c)intento(()=>ver(N.get(c.dataset.i).p.id,c.dataset.i))()};
+$('in').onclick=()=>keep(()=>zoom(z*1.25));$('out').onclick=()=>keep(()=>zoom(z/1.25));
+$('home').onclick=intento(()=>{cerrar();vista=D.raiz;pintar();inicio()});$('fit').onclick=()=>{zoom(Math.min(V.clientWidth/S.w,V.clientHeight/S.h));V.scrollTo(0,0)};
+V.onpointerdown=e=>{moved=false;if(e.pointerType=='mouse'&&!e.button)g0=[e.clientX,e.clientY,V.scrollLeft,V.scrollTop]};
+addEventListener('pointermove',e=>{if(!g0)return;const a=e.clientX-g0[0],b=e.clientY-g0[1];if(Math.abs(a)+Math.abs(b)>5){moved=true;V.classList.add('drag')}if(moved){V.scrollLeft=g0[2]-a;V.scrollTop=g0[3]-b}});
+addEventListener('pointerup',()=>{g0=null;V.classList.remove('drag')});
+let z0=1;V.addEventListener('gesturestart',e=>{e.preventDefault();z0=z});V.addEventListener('gesturechange',e=>{e.preventDefault();keep(()=>zoom(z0*e.scale))}); // pellizco en Safari
+addEventListener('click',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('dlg').open){$('hits').hidden=true;if(!editando)cerrar()}});
+addEventListener('resize',()=>{if(D&&S)keep(()=>zoom(z))});
+const cargar=async()=>{const s=await leer();return s?limpiar(JSON.parse(s)):null};
+// Si el árbol cambió en otra pestaña, se recarga al volver a esta.
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||editando)return;try{await cola;const d=await cargar();if(d&&!editando&&d.rev>(D?.rev||0)){poner(d);RT=null;antes=null;cerrar();pintar()}}catch{}});
+cargar().then(d=>{poner(d);vista=d?.raiz;pintar()}).catch(e=>{console.error(e);poner(null);pintar();dialogo('<h2>No se pudo leer el árbol guardado</h2><p>Puede pasar en modo de navegación privada. Abre la página en una ventana normal o usa «Abrir archivo» con tu última copia.</p>',[],'Entendido')});
+</script></body></html>

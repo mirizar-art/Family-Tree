@@ -1,0 +1,9 @@
+# Family data never goes in this public repository
+*.json
+*.ged
+*.pdf
+*.xlsx
+*.jpg
+*.jpeg
+*.heic
+uploads/
